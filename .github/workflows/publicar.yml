@@ -1,0 +1,51 @@
+# Repo aparte "publicar-web". Va en: .github/workflows/publicar.yml
+# Baja la última versión del repo del sitio (la que envió Figma), compila y sube a public_html.
+name: Publicar sitio por FTP
+
+on:
+  workflow_dispatch:      # botón "Run workflow" en la pestaña Actions
+
+concurrency:
+  group: deploy-ftp
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar el código del sitio (lo que envió Figma)
+        uses: actions/checkout@v4
+        with:
+          repository: cjiturri/SitioWebIMEstudioJurDicoV51
+          ref: main
+          token: ${{ secrets.SITE_REPO_TOKEN }}
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: npm install
+        run: npm install
+
+      - name: npm run build
+        run: npm run build
+
+      - name: Subir dist/ al FTP (public_html)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./dist/
+          server-dir: ./public_html/
+          # Solo borra en el servidor archivos que esta misma acción subió antes.
+          # roundcube, "NO BORRAR roundcube", google6dcb...html y robots.txt NUNCA se tocan.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            robots.txt
+            .vite/**
